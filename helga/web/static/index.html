@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Helga Lab</title>
+<script src="/static/plotly.js"></script>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0;
+         background: #f6f6f6; color: #1a1a1a; }
+  header { padding: 24px 32px 6px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  header p { margin: 0 0 6px; color: #666; font-size: 13px; }
+  .banner { display: block; width: 100%; max-width: 1373px; height: auto; border-radius: 8px; margin: 0 0 8px; }
+  .active-corpus { display: inline-block; font-size: 13px; color: #2a7ae2; background: #eaf1fb;
+                   padding: 5px 12px; border-radius: 20px; margin-top: 4px; }
+  .active-corpus.empty { color: #888; background: #eee; }
+
+  nav.tabs { display: flex; gap: 2px; padding: 8px 32px 0; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
+  button.tab { background: none; border: 0; padding: 11px 18px; font-size: 14px; cursor: pointer;
+               color: #555; border-bottom: 2px solid transparent; border-radius: 0; }
+  button.tab.active { color: #2a7ae2; border-bottom-color: #2a7ae2; font-weight: 600; }
+  button.tab:disabled { color: #bbb; cursor: default; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  nav.subtabs { display: flex; gap: 2px; padding: 6px 32px 0; }
+  button.subtab { background: none; border: 0; padding: 7px 14px; font-size: 13px; cursor: pointer;
+                  color: #666; border-radius: 5px 5px 0 0; }
+  button.subtab.active { background: #fff; color: #2a7ae2; font-weight: 600; box-shadow: 0 -1px 0 #eee inset; }
+  .subpanel { display: none; }
+  .subpanel.active { display: block; }
+
+  .status { padding: 6px 32px 0; color: #2a7ae2; font-size: 13px; min-height: 18px; }
+
+  .panel { background: #fff; border: 1px solid #eee; border-radius: 8px; margin: 16px 32px;
+           padding: 16px 20px; }
+  .panel h2 { margin: 0 0 6px; font-size: 16px; }
+  .panel .hint { margin: 0 0 12px; color: #777; font-size: 13px; }
+
+  button { background: #2a7ae2; color: #fff; border: 0; border-radius: 6px; padding: 9px 16px;
+           font-size: 13px; cursor: pointer; }
+  button.secondary { background: #5b6b7a; }
+  button.danger { background: #c0392b; }
+  button.small { padding: 4px 12px; font-size: 12px; border-radius: 4px; }
+
+  .row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  textarea { width: 100%; min-height: 140px; font: 13px/1.5 monospace; border: 1px solid #ccc;
+             border-radius: 6px; padding: 10px; }
+  input[type=text], input[type=number], select { font: 13px/1.5 monospace; border: 1px solid #ccc;
+             border-radius: 6px; padding: 8px 10px; }
+
+  .settings { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
+  .settings label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #555; }
+  .settings input[type=number] { width: 80px; }
+  .settings input[type=text] { width: 180px; }
+  .settings label.checkbox { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: #333; }
+  details.advanced { margin: 0 0 14px; font-size: 13px; }
+  details.advanced summary { cursor: pointer; color: #2a7ae2; }
+  details.advanced .settings { margin-top: 10px; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #eee; vertical-align: top; }
+  th { color: #555; font-weight: 600; }
+  .kwic .left { color: #999; text-align: right; }
+  .kwic .keyword { color: #c0392b; font-weight: 700; }
+  td.actions { white-space: nowrap; }
+
+  .pre-stats { font-size: 13px; color: #333; background: #f4f7fb; padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; }
+  .pre-stats strong { color: #2a4a7a; }
+
+  .ner-group { margin-bottom: 16px; }
+  .ner-group h3 { margin: 0 0 6px; font-size: 14px; }
+  .ner-label { font-size: 11px; color: #999; font-weight: normal; }
+  .ner-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ner-tag { background: #eaf1fb; color: #2a4a7a; border-radius: 12px; padding: 3px 10px; font-size: 12px; }
+  .ner-tag em { font-style: normal; color: #999; margin-left: 4px; }
+
+  /* annotate */
+  .ann-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; min-height: 24px; }
+  .ann-tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 13px; color: #fff; font-size: 13px; }
+  .ann-tag .x { cursor: pointer; opacity: .75; font-weight: 700; }
+  .ann-tag .x:hover { opacity: 1; }
+  .ann-reader { white-space: pre-wrap; max-height: 520px; overflow: auto; border: 1px solid #e3e3e3;
+                border-radius: 8px; padding: 16px 20px; font-size: 15px; line-height: 1.7;
+                background: #fff; color: #1a1a1a; cursor: text; margin-bottom: 8px; }
+  .ann-reader .hl { border-radius: 3px; padding: 0 1px; }
+  .ann-highlight { border-left: 4px solid #ccc; padding: 8px 12px; margin: 8px 0; background: #fafafa; border-radius: 0 6px 6px 0; }
+  .ann-highlight .q { font-size: 13px; color: #333; }
+  .ann-highlight .meta { font-size: 12px; color: #888; margin-top: 3px; }
+  .ann-highlight .tagchip { color: #fff; border-radius: 9px; padding: 1px 8px; font-size: 11px; margin-right: 4px; }
+  .ann-highlight .del { float: right; color: #c0392b; cursor: pointer; font-size: 13px; }
+  .ann-popup { position: fixed; top: 140px; left: 50%; transform: translateX(-50%); z-index: 1000;
+               background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 14px 16px;
+               box-shadow: 0 10px 40px rgba(0,0,0,.25); min-width: 300px; }
+  .ann-popup h3 { margin: 0 0 8px; font-size: 14px; }
+  .ann-popup-tag { padding: 3px 0; font-size: 13px; }
+  .ann-popup-tag label { display: flex; align-items: center; gap: 6px; }
+  .ann-popup .note { width: 100%; margin: 8px 0; font: 13px/1.5 monospace; border: 1px solid #ccc; border-radius: 6px; padding: 7px 9px; }
+  .ann-popup .btns { display: flex; gap: 8px; justify-content: flex-end; }
+  input[type=color] { width: 44px; height: 30px; padding: 0; border: 1px solid #ccc; border-radius: 6px; background: none; }
+
+  /* ===== Helga Lab theme — "scholarly apparatus" (frontend-design pass) ===== */
+  body { background: #F2EEE6; color: #201D18; }
+  header p { color: #6E675B; }
+  .banner { border-radius: 2px; }
+  .active-corpus { background: #F0E7DF; color: #7E3A2D; }
+  .active-corpus.empty { color: #8A8378; background: #E7E2D8; }
+  nav.tabs { border-bottom-color: #D8D0C0; }
+  button.tab { color: #6E675B; }
+  button.tab.active { color: #7E3A2D; border-bottom-color: #7E3A2D; }
+  button.tab:disabled { color: #BCB5A9; }
+  button.subtab { color: #6E675B; }
+  button.subtab.active { color: #7E3A2D; }
+  .status { color: #7E3A2D; }
+  .panel { background: #FBF9F4; border: 1px solid #E2DCCF; border-radius: 0; box-shadow: none; }
+  .panel h2 { font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; color: #201D18; letter-spacing: -0.01em; }
+  .panel .hint { color: #8A8378; }
+  button { background: #7E3A2D; border-radius: 3px; }
+  button.secondary { background: #5A5246; }
+  button.danger { background: #A03328; }
+  .settings label { color: #6E675B; }
+  input[type=text], input[type=number], select, textarea { border-color: #D8D0C0; border-radius: 3px; }
+  details.advanced summary { color: #7E3A2D; }
+  th { color: #6E675B; }
+  td { border-bottom-color: #EAE4D8; }
+  .pre-stats { background: #F0E7DF; color: #201D18; }
+  .pre-stats strong { color: #7E3A2D; }
+  .ner-tag { background: #F0E7DF; color: #7E3A2D; }
+  .kwic .keyword { color: #7E3A2D; }
+  .ann-highlight .del { color: #7E3A2D; }
+  .ann-highlight { background: #FBF9F4; border-left-color: #D8D0C0; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/static/helga-banner.png" alt="Helga Lab" class="banner">
+  <p>Self-hosted, offline DH lab. Work through the steps and compare your choices at each one.</p>
+  <div class="active-corpus empty" id="active-corpus">No corpus loaded</div>
+  <button class="small secondary" onclick="downloadEnvironment()" style="margin-left:10px">Software environment</button>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-section="corpus" onclick="switchSection('corpus')">1 · Corpus</button>
+  <button class="tab" data-section="preprocess" onclick="switchSection('preprocess')" disabled>2 · Preprocessing</button>
+  <button class="tab" data-section="enrich" onclick="switchSection('enrich')" disabled>3 · Enrichment</button>
+  <button class="tab" data-section="query" onclick="switchSection('query')" disabled>4 · Querying</button>
+  <button class="tab" data-section="annotate" onclick="switchSection('annotate')" disabled>5 · Annotate</button>
+</nav>
+<div class="status" id="status"></div>
+
+<!-- 1 · Corpus -->
+<section class="section active" id="section-corpus">
+  <div class="panel">
+    <h2>Select a corpus</h2>
+    <p class="hint">Add text, upload documents, or load a saved corpus.</p>
+    <div class="row">
+      <input type="text" id="new-name" placeholder="Corpus name (optional)" style="width:260px">
+      <button onclick="addCorpus()">Add corpus</button>
+    </div>
+    <textarea id="corpus-text" placeholder="Paste text here… one document per blank line."></textarea>
+    <div class="row" style="margin-top:10px">
+      <span style="font-size:13px;color:#555">…or upload documents (txt/md/pdf/docx):</span>
+      <input type="file" id="file-input" multiple webkitdirectory>
+      <button onclick="uploadCorpus()">Upload</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Saved corpora</h2>
+    <table id="corpus-table">
+      <thead><tr><th>Name</th><th>Documents</th><th>Words</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <h2>Documents &amp; subcorpus</h2>
+    <p class="hint" id="docs-hint">Load a corpus to inspect its documents, select a subcorpus, and set ordering/segmentation.</p>
+    <div class="settings" id="sub-settings" style="display:none">
+      <label>Order
+        <select id="sub-order" onchange="onOrderChange()">
+          <option value="storage">Storage order</option>
+          <option value="filename">By filename</option>
+          <option value="manual">Manual</option>
+        </select>
+      </label>
+      <label>Segmentation
+        <select id="sub-seg" onchange="onSegChange()">
+          <option value="documents">Per document</option>
+          <option value="equal">Equal segments</option>
+          <option value="chunks">Fixed chunk size</option>
+        </select>
+      </label>
+      <label id="sub-seg-n-wrap" style="display:none">Segments <input type="number" id="sub-seg-n" min="2" max="100" value="10"></label>
+      <label id="sub-seg-size-wrap" style="display:none">Chunk words <input type="number" id="sub-seg-size" min="10" max="100000" value="500"></label>
+      <button onclick="applySubcorpus()">Apply</button>
+    </div>
+    <table id="docs-table" style="display:none">
+      <thead><tr><th>✓</th><th>File</th><th>Words</th><th>Chars</th><th>SHA-256</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div id="doc-detail"></div>
+  </div>
+</section>
+
+<!-- 2 · Preprocessing -->
+<section class="section" id="section-preprocess">
+  <div class="panel">
+    <h2>Preprocessing</h2>
+    <p class="hint">Configure the shared preprocessing profile and see the effect on the corpus before analysis.</p>
+    <div class="settings">
+      <label>Language
+        <select id="pre-language">
+          <option value="en" selected>English</option>
+          <option value="sv">Swedish</option>
+        </select>
+      </label>
+      <label>Stoplist
+        <select id="pre-stoplist" onchange="runPreprocess()">
+          <option value="none" selected>none</option>
+          <option value="en">English (NLTK)</option>
+          <option value="sv">Swedish (NLTK)</option>
+        </select>
+      </label>
+      <label>Min token length <input type="number" id="pre-minlen" min="1" max="10" value="2"></label>
+      <label class="checkbox"><input type="checkbox" id="pre-numbers"> remove numbers</label>
+      <label>Custom stopwords <input type="text" id="pre-custom" placeholder="comma,separated"></label>
+      <button onclick="runPreprocess()">Preview</button> <button class="secondary" onclick="csvPreprocess()">CSV</button>
+    </div>
+    <div class="pre-stats" id="pre-stats"></div>
+    <div id="pre-chart"></div>
+  </div>
+</section>
+
+<!-- 3 · Enrichment -->
+<section class="section" id="section-enrich">
+  <nav class="subtabs">
+    <button class="subtab active" data-sub="entities" onclick="switchSub('enrich','entities')">Entities</button>
+    <button class="subtab" data-sub="sentiment" onclick="switchSub('enrich','sentiment')">Sentiment</button>
+    <button class="subtab" data-sub="topics" onclick="switchSub('enrich','topics')">Topics</button>
+    <button class="subtab" data-sub="classify" onclick="switchSub('enrich','classify')">Classify</button>
+  </nav>
+  <div class="subpanel active" id="sub-enrich-entities">
+    <div class="panel">
+      <h2>Named entities</h2>
+      <div class="settings">
+        <label>Language
+          <select id="ner-lang">
+            <option value="en" selected>English</option>
+            <option value="sv">Swedish</option>
+          </select>
+        </label>
+        <label>Model
+          <select id="ner-size">
+            <option value="sm" selected>Small (fast)</option>
+            <option value="md">Medium (better)</option>
+          </select>
+        </label>
+        <label>Count
+          <select id="ner-count">
+            <option value="mentions" selected>mentions</option>
+            <option value="unique">unique entities</option>
+          </select>
+        </label>
+        <label>Group by
+          <select id="ner-aggregation">
+            <option value="corpus" selected>corpus</option>
+            <option value="document">document</option>
+          </select>
+        </label>
+        <label>Entity types <input type="text" id="ner-types" placeholder="PERSON,ORG,GPE (blank = all)"></label>
+        <button onclick="runNer()">Run</button> <button class="secondary" onclick="csvNer()">CSV</button>
+      </div>
+      <div id="ner-output"></div>
+    </div>
+  </div>
+  <div class="subpanel" id="sub-enrich-sentiment">
+    <div class="panel">
+      <h2>Sentiment arc</h2>
+      <div class="settings">
+        <label>Language
+          <select id="sent-lang" onchange="onSentLang()">
+            <option value="en" selected>English</option>
+            <option value="sv">Swedish</option>
+          </select>
+        </label>
+        <label>Lexicon
+          <select id="sent-lexicon">
+            <option value="vader" selected>VADER</option>
+            <option value="afinn">AFINN</option>
+          </select>
+        </label>
+        <label>Granularity
+          <select id="sent-gran">
+            <option value="document">document</option>
+            <option value="paragraph">paragraph</option>
+            <option value="sentence" selected>sentence</option>
+          </select>
+        </label>
+        <label>Neutral threshold <input type="number" id="sent-threshold" min="0" max="1" step="0.01" value="0.05"></label>
+        <label>No-match policy
+          <select id="sent-nomatch">
+            <option value="missing" selected>mark as missing</option>
+            <option value="neutral">count as neutral</option>
+            <option value="exclude">exclude</option>
+          </select>
+        </label>
+        <button onclick="runSentiment()">Run</button> <button class="secondary" onclick="csvSentiment()">CSV</button>
+      </div>
+      <div id="sentiment-summary" class="pre-stats"></div>
+      <div id="sentiment-chart"></div>
+    </div>
+  </div>
+  <div class="subpanel" id="sub-enrich-topics">
+    <div class="panel">
+      <h2>Topics</h2>
+      <div class="settings">
+        <label>Method
+          <select id="topics-method" onchange="onTopicMethod()">
+            <option value="lda" selected>LDA</option>
+            <option value="bertopic">BERTopic</option>
+          </select>
+        </label>
+        <label>Words <input type="number" id="topics-words" min="1" max="50" value="15"></label>
+        <label>Language
+          <select id="topics-lang">
+            <option value="en" selected>English</option>
+            <option value="sv">Swedish</option>
+          </select>
+        </label>
+        <label>Seed <input type="number" id="topics-seed" min="0" max="9999" value="42"></label>
+        <button onclick="runTopics()">Run</button> <button class="secondary" onclick="csvTopics()">CSV</button>
+      </div>
+      <div id="topics-lda-settings">
+        <div class="settings">
+          <label>Topics <input type="number" id="topics-n" min="1" max="50" value="8"></label>
+          <label class="checkbox"><input type="checkbox" id="topics-strip" checked> strip names/places</label>
+        </div>
+        <details class="advanced">
+          <summary>Advanced</summary>
+          <div class="settings">
+            <label>Passes <input type="number" id="topics-passes" min="1" max="100" value="10"></label>
+            <label>Iterations <input type="number" id="topics-iters" min="1" max="500" value="200"></label>
+            <label>no_below <input type="number" id="topics-nobelow" min="1" max="50" value="5"></label>
+            <label>no_above <input type="number" id="topics-noabove" min="0" max="1" step="0.1" value="0.5"></label>
+            <label class="checkbox"><input type="checkbox" id="topics-lemma" checked> lemmatize</label>
+            <label class="checkbox"><input type="checkbox" id="topics-coherence" checked> coherence</label>
+          </div>
+        </details>
+      </div>
+      <div id="topics-bt-settings" style="display:none">
+        <div class="settings">
+          <label>Embedding model <input type="text" id="topics-embed" value="all-MiniLM-L6-v2" style="width:220px"></label>
+          <label>Min topic size <input type="number" id="topics-mints" min="2" max="100" value="5"></label>
+          <label>Reduce to N <input type="number" id="topics-nrtopics" min="0" max="50" value="0" title="0 = auto"></label>
+        </div>
+      </div>
+      <div id="topics-summary" class="pre-stats"></div>
+      <table id="topics-table"><thead><tr><th>Topic</th><th>Name</th><th>Top words (weight)</th></tr></thead><tbody></tbody></table>
+      <div style="margin-top:10px"><button class="secondary" onclick="downloadTopics()">Download JSON</button></div>
+      <div id="topics-heatmap" style="margin-top:16px"></div>
+      <div id="topics-network" style="margin-top:16px"></div>
+      <div id="topics-hierarchy" style="margin-top:16px"></div>
+    </div>
+  </div>
+  <div class="subpanel" id="sub-enrich-classify">
+    <div class="panel">
+      <h2>Zero-shot classification</h2>
+      <div class="settings">
+        <label>Language
+          <select id="zs-lang" onchange="onZsLang()">
+            <option value="en" selected>English</option>
+            <option value="sv">Swedish</option>
+          </select>
+        </label>
+        <label>Granularity
+          <select id="zs-gran">
+            <option value="document" selected>document</option>
+            <option value="paragraph">paragraph</option>
+            <option value="sentence">sentence</option>
+          </select>
+        </label>
+      </div>
+      <div class="settings">
+        <label style="flex:1 1 100%">Template statement
+          <input type="text" id="zs-template" placeholder="This text is about {}.">
+        </label>
+        <label style="flex:1 1 100%">Candidate labels (comma-separated)
+          <input type="text" id="zs-labels" placeholder="love, war, money, religion">
+        </label>
+      </div>
+      <div class="settings">
+        <button onclick="runZeroshot()">Run</button> <button class="secondary" onclick="csvZeroshot()">CSV</button>
+        <span id="zs-status" class="hint"></span>
+      </div>
+      <div id="zs-summary" class="pre-stats"></div>
+      <div id="zs-chart"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · Querying -->
+<section class="section" id="section-query">
+  <nav class="subtabs">
+    <button class="subtab active" data-sub="terms" onclick="switchSub('query','terms')">Terms</button>
+    <button class="subtab" data-sub="contexts" onclick="switchSub('query','contexts')">Contexts</button>
+    <button class="subtab" data-sub="trends" onclick="switchSub('query','trends')">Trends</button>
+  </nav>
+  <div class="subpanel active" id="sub-query-terms">
+    <div class="panel">
+      <h2>Terms</h2>
+      <div class="settings">
+        <label>Top <input type="number" id="terms-limit" min="1" max="500" value="30"></label>
+        <label>Rank by
+          <select id="terms-ranking">
+            <option value="frequency" selected>frequency</option>
+            <option value="document_frequency">document frequency</option>
+            <option value="tfidf">TF-IDF</option>
+          </select>
+        </label>
+        <label>N-grams
+          <select id="terms-ngrams">
+            <option value="1" selected>unigrams</option>
+            <option value="1-2">uni + bigrams</option>
+            <option value="2">bigrams</option>
+          </select>
+        </label>
+        <label>Stoplist
+          <select id="terms-stoplist">
+            <option value="none">none</option>
+            <option value="en" selected>English</option>
+            <option value="sv">Swedish</option>
+          </select>
+        </label>
+        <button onclick="runTerms()">Run</button> <button class="secondary" onclick="csvTerms()">CSV</button>
+      </div>
+      <div id="terms-stats" class="pre-stats"></div>
+      <div id="terms-chart"></div>
+    </div>
+  </div>
+  <div class="subpanel" id="sub-query-contexts">
+    <div class="panel">
+      <h2>Contexts (KWIC)</h2>
+      <div class="settings">
+        <label>Term <input type="text" id="ctx-query" placeholder="keyword or regex"></label>
+        <label>Match
+          <select id="ctx-mode">
+            <option value="literal" selected>literal</option>
+            <option value="regex">regex</option>
+          </select>
+        </label>
+        <label>Window <input type="number" id="ctx-window" min="1" max="20" value="6"></label>
+        <label>Limit <input type="number" id="ctx-limit" min="1" max="500" value="50"></label>
+        <label>Hits
+          <select id="ctx-hits">
+            <option value="first" selected>first N</option>
+            <option value="random">random sample</option>
+            <option value="all">all</option>
+          </select>
+        </label>
+        <label class="checkbox"><input type="checkbox" id="ctx-case"> case-sensitive</label>
+        <button onclick="runContexts()">Run</button> <button class="secondary" onclick="csvContexts()">CSV</button>
+      </div>
+      <div id="contexts-stats" class="pre-stats"></div>
+      <table id="contexts-table"><thead><tr><th>Document</th><th>Left</th><th>Keyword</th><th>Right</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+  <div class="subpanel" id="sub-query-trends">
+    <div class="panel">
+      <h2>Trends</h2>
+      <p class="hint">Segmentation (per document / equal / chunk size) is set in Corpus → Documents &amp; subcorpus.</p>
+      <div class="settings">
+        <label>Term <input type="text" id="tr-query" placeholder="keyword"></label>
+        <label>Normalize
+          <select id="tr-normalize">
+            <option value="per_10k" selected>per 10k tokens</option>
+            <option value="per_1k">per 1k tokens</option>
+            <option value="raw">raw count</option>
+          </select>
+        </label>
+        <button onclick="runTrends()">Run</button> <button class="secondary" onclick="csvTrends()">CSV</button>
+      </div>
+      <div id="trends-chart"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · Annotate -->
+<section class="section" id="section-annotate">
+  <div class="panel">
+    <h2>Tags</h2>
+    <div class="settings">
+      <input type="text" id="ann-newtag" placeholder="New tag name" style="width:160px">
+      <input type="color" id="ann-newcolor" value="#e74c3c">
+      <button onclick="createTag()">Add tag</button>
+    </div>
+    <div class="ann-tags" id="ann-tags"></div>
+  </div>
+  <div class="panel">
+    <h2>Import analysis as tags</h2>
+    <p class="hint">Seed annotation with computed results (settings come from the Enrichment tab): NER entity mentions, sentiment polarity segments, or topic labels.</p>
+    <div class="settings">
+      <button onclick="importAnnotations('ner')">Import NER entities</button>
+      <button onclick="importAnnotations('sentiment')">Import sentiment</button>
+      <button onclick="importAnnotations('topics')">Import topics</button>
+      <span id="ann-import-status" class="hint" style="margin:0"></span>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Document</h2>
+    <div class="settings">
+      <label>Document <select id="ann-doc" onchange="openAnnotateDoc()" style="width:260px"></select></label>
+    </div>
+    <p class="hint">Select a span of text below, then tag it. Existing highlights are shown in colour.</p>
+    <div id="ann-topic" style="margin-bottom:8px"></div>
+    <div id="ann-reader" class="ann-reader" onmouseup="annMouseUp()">Select a document to annotate.</div>
+  </div>
+  <div class="panel">
+    <h2>Highlights</h2>
+    <div class="settings">
+      <label>Filter by tag <select id="ann-filter" onchange="renderHighlights()" style="width:180px"><option value="">all tags</option></select></label>
+      <button onclick="exportAnnotations('csv')">CSV</button>
+      <button class="secondary" onclick="exportAnnotations('json')">JSON</button>
+    </div>
+    <div id="ann-highlights"></div>
+  </div>
+</section>
+
+<div id="ann-popup" class="ann-popup" style="display:none">
+  <h3>Tag this selection</h3>
+  <div id="ann-popup-tags"></div>
+  <input type="text" id="ann-note" class="note" placeholder="Optional note">
+  <div class="btns">
+    <button onclick="saveHighlight()">Save</button>
+    <button class="secondary" onclick="hideAnnPopup()">Cancel</button>
+  </div>
+</div>
+
+<script>
+let activeCorpus = null;
+let lastTopics = null;
+
+function setStatus(s) { document.getElementById('status').textContent = s; }
+
+function switchSection(section) {
+  document.querySelectorAll('button.tab').forEach(b =>
+    b.classList.toggle('active', b.dataset.section === section));
+  document.querySelectorAll('.section').forEach(s =>
+    s.classList.toggle('active', s.id === 'section-' + section));
+  if (section === 'corpus') refreshCorpusList();
+  if (section === 'annotate') annLoad();
+}
+
+function switchSub(section, sub) {
+  document.querySelectorAll('#section-' + section + ' button.subtab').forEach(b =>
+    b.classList.toggle('active', b.dataset.sub === sub));
+  document.querySelectorAll('#section-' + section + ' .subpanel').forEach(p =>
+    p.classList.toggle('active', p.id === 'sub-' + section + '-' + sub));
+}
+
+function setActiveCorpus(c) {
+  activeCorpus = c;
+  const el = document.getElementById('active-corpus');
+  if (c) {
+    el.textContent = 'Active corpus: ' + c.name + ' (' + c.documents + ' documents, ' + (c.words ? c.words.toLocaleString() : '') + ' words)';
+    el.classList.remove('empty');
+  } else {
+    el.textContent = 'No corpus loaded';
+    el.classList.add('empty');
+  }
+  document.querySelectorAll('button.tab').forEach(b => {
+    if (b.dataset.section !== 'corpus') b.disabled = !c;
+  });
+}
+
+async function refreshCorpusList() {
+  const corpora = await (await fetch('/corpora')).json();
+  const tb = document.querySelector('#corpus-table tbody');
+  tb.innerHTML = '';
+  if (!corpora.length) {
+    tb.innerHTML = '<tr><td colspan="4" style="color:#999">No saved corpora yet.</td></tr>';
+    return;
+  }
+  corpora.forEach(c => {
+    const r = tb.insertRow();
+    r.insertCell(0).textContent = c.name;
+    r.insertCell(1).textContent = c.documents;
+    r.insertCell(2).textContent = (c.words || 0).toLocaleString();
+    const a = r.insertCell(3);
+    a.className = 'actions';
+    a.innerHTML = '<button class="small" onclick="loadCorpus(\'' + c.id + '\')">Load</button> ' +
+                  '<button class="small" onclick="downloadManifest(\'' + c.id + '\')">Manifest</button> ' +
+                  '<button class="small danger" onclick="deleteCorpus(\'' + c.id + '\')">Delete</button>';
+  });
+}
+
+async function addCorpus() {
+  const name = document.getElementById('new-name').value.trim() || 'Corpus';
+  const docs = document.getElementById('corpus-text').value.split(/\n\s*\n/).map(d => d.trim()).filter(Boolean);
+  if (!docs.length) { setStatus('Nothing to load — paste some text first.'); return; }
+  setStatus('Adding corpus…');
+  const r = await fetch('/corpora', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ name, texts: docs }) });
+  const data = await r.json();
+  setActiveCorpus(data);
+  await refreshCorpusList();
+  await analyzeMain();
+  switchSection('preprocess');
+}
+
+async function uploadCorpus() {
+  const input = document.getElementById('file-input');
+  if (!input.files.length) { setStatus('Choose a directory or files first.'); return; }
+  const name = document.getElementById('new-name').value.trim() || 'Uploaded corpus';
+  const fd = new FormData();
+  fd.append('name', name);
+  for (const f of input.files) fd.append('files', f);
+  setStatus('Uploading ' + input.files.length + ' files…');
+  try {
+    const r = await fetch('/corpora/upload', { method: 'POST', body: fd });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); setStatus('Upload failed: ' + (e.detail || r.status)); return; }
+    const data = await r.json();
+    setActiveCorpus(data);
+    await refreshCorpusList();
+    await analyzeMain();
+    switchSection('preprocess');
+  } catch (e) { setStatus('Error: ' + e.message); }
+}
+
+async function loadCorpus(id) {
+  const corpora = await (await fetch('/corpora')).json();
+  const c = corpora.find(x => x.id === id);
+  if (!c) return;
+  setActiveCorpus(c);
+  loadDocuments();
+  await analyzeMain();
+  switchSection('preprocess');
+}
+
+async function deleteCorpus(id) {
+  if (!confirm('Delete this corpus? This cannot be undone.')) return;
+  await fetch('/corpora/' + id, { method: 'DELETE' });
+  if (activeCorpus && activeCorpus.id === id) setActiveCorpus(null);
+  await refreshCorpusList();
+  setStatus('Deleted.');
+}
+
+async function analyzeMain() {
+  setStatus('Preprocessing + running default analyses…');
+  await Promise.all([runPreprocess(), runTerms(), runSentiment()]);
+  setStatus('Done. Step through Preprocessing → Enrichment → Querying. Topics (LDA) runs on demand.');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+let storageDocs = [];
+let subDocs = [];
+let subInclude = new Set();
+let subOrder = 'storage';
+
+async function loadDocuments() {
+  if (!activeCorpus) { document.getElementById('docs-hint').textContent = 'Load a corpus to inspect its documents, select a subcorpus, and set ordering/segmentation.'; return; }
+  const [d, cfg] = await Promise.all([
+    (await fetch('/corpora/' + activeCorpus.id + '/documents')).json(),
+    (await fetch('/corpora/' + activeCorpus.id + '/config')).json(),
+  ]);
+  storageDocs = d.documents;
+  const byId = {};
+  d.documents.forEach(x => byId[x.id] = x);
+  const include = (cfg.include && cfg.include.length) ? cfg.include : d.documents.map(x => x.id);
+  subOrder = cfg.order || 'storage';
+  let ordered = include.map(id => byId[id]).filter(Boolean);
+  if (subOrder === 'filename') ordered = [...ordered].sort((a, b) => a.filename.localeCompare(b.filename));
+  subDocs = ordered;
+  subInclude = new Set(include);
+  document.getElementById('sub-order').value = subOrder;
+  const seg = cfg.segmentation || { mode: 'equal', n: 10, size: 500 };
+  document.getElementById('sub-seg').value = seg.mode;
+  document.getElementById('sub-seg-n').value = seg.n || 10;
+  document.getElementById('sub-seg-size').value = seg.size || 500;
+  onSegChange();
+  document.getElementById('docs-hint').textContent = d.name + ' — ' + d.documents.length + ' documents';
+  document.getElementById('sub-settings').style.display = '';
+  document.getElementById('doc-detail').innerHTML = '';
+  renderSubTable();
+}
+
+function renderSubTable() {
+  const tb = document.querySelector('#docs-table tbody');
+  tb.innerHTML = '';
+  document.getElementById('docs-table').style.display = '';
+  subDocs.forEach((doc, i) => {
+    const r = tb.insertRow();
+    const c0 = r.insertCell(0);
+    c0.innerHTML = '<input type="checkbox" ' + (subInclude.has(doc.id) ? 'checked' : '') + ' onchange="toggleInclude(\'' + doc.id + '\', this.checked)">';
+    r.insertCell(1).textContent = doc.filename;
+    r.insertCell(2).textContent = doc.words.toLocaleString();
+    r.insertCell(3).textContent = doc.chars.toLocaleString();
+    r.insertCell(4).textContent = doc.sha256.slice(0, 12) + '…';
+    const a = r.insertCell(5);
+    a.innerHTML =
+      '<button class="small" onclick="moveDoc(' + i + ',-1)"' + (i === 0 ? ' disabled' : '') + '>▲</button> ' +
+      '<button class="small" onclick="moveDoc(' + i + ',1)"' + (i === subDocs.length - 1 ? ' disabled' : '') + '>▼</button> ' +
+      '<button class="small" onclick="previewDocument(\'' + doc.id + '\')">View / edit</button>';
+  });
+}
+
+function toggleInclude(id, checked) {
+  if (checked) subInclude.add(id); else subInclude.delete(id);
+}
+
+function moveDoc(i, delta) {
+  const j = i + delta;
+  if (j < 0 || j >= subDocs.length) return;
+  [subDocs[i], subDocs[j]] = [subDocs[j], subDocs[i]];
+  subOrder = 'manual';
+  document.getElementById('sub-order').value = 'manual';
+  renderSubTable();
+}
+
+function onOrderChange() {
+  subOrder = document.getElementById('sub-order').value;
+  if (subOrder === 'storage') subDocs = [...storageDocs];
+  if (subOrder === 'filename') subDocs = [...subDocs].sort((a, b) => a.filename.localeCompare(b.filename));
+  renderSubTable();
+}
+
+function onSegChange() {
+  const mode = document.getElementById('sub-seg').value;
+  document.getElementById('sub-seg-n-wrap').style.display = (mode === 'equal') ? '' : 'none';
+  document.getElementById('sub-seg-size-wrap').style.display = (mode === 'chunks') ? '' : 'none';
+}
+
+async function applySubcorpus() {
+  const include = subDocs.filter(d => subInclude.has(d.id)).map(d => d.id);
+  const segMode = document.getElementById('sub-seg').value;
+  const body = {
+    include: include,
+    order: subOrder,
+    segmentation: {
+      mode: segMode,
+      n: parseInt(document.getElementById('sub-seg-n').value) || 10,
+      size: parseInt(document.getElementById('sub-seg-size').value) || 500,
+    },
+  };
+  await fetch('/corpora/' + activeCorpus.id + '/config', {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  setStatus('Subcorpus applied — re-running analyses.');
+  await analyzeMain();
+}
+
+async function previewDocument(docId) {
+  const d = await (await fetch('/corpora/' + activeCorpus.id + '/documents/' + docId)).json();
+  document.getElementById('doc-detail').innerHTML =
+    '<div class="panel" style="margin-top:10px"><h3>' + escapeHtml(d.filename) + '</h3>' +
+    '<div class="settings">' +
+    '<label>File <input type="text" id="doc-filename" value="' + escapeHtml(d.filename) + '" style="width:220px"></label>' +
+    '<label>Source <input type="text" id="doc-source" value="' + escapeHtml(d.source || '') + '" style="width:220px"></label>' +
+    '<label>Notes <input type="text" id="doc-notes" value="' + escapeHtml(d.notes || '') + '" style="width:220px"></label>' +
+    '</div>' +
+    '<div class="row" style="margin-top:8px"><button class="small" onclick="saveDocument(\'' + docId + '\')">Save</button> ' +
+    '<span class="hint" style="font-size:12px">' + d.words.toLocaleString() + ' words · ' + d.chars.toLocaleString() + ' chars · ' + d.sha256.slice(0, 16) + '…</span></div>' +
+    '<textarea readonly style="height:180px;margin-top:10px">' + escapeHtml(d.text.slice(0, 4000)) + '</textarea></div>';
+}
+
+async function saveDocument(docId) {
+  const body = {
+    filename: document.getElementById('doc-filename').value,
+    source: document.getElementById('doc-source').value,
+    notes: document.getElementById('doc-notes').value,
+  };
+  await fetch('/corpora/' + activeCorpus.id + '/documents/' + docId, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  setStatus('Saved document metadata.');
+  await loadDocuments();
+}
+
+function needCorpus() {
+  if (!activeCorpus) { setStatus('Select a corpus first (step 1).'); return false; }
+  return true;
+}
+
+async function runPreprocess() {
+  if (!needCorpus()) return;
+  const q = (id) => document.getElementById(id).value;
+  const params = new URLSearchParams({
+    language: q('pre-language'),
+    stoplist: q('pre-stoplist'),
+    min_token_length: q('pre-minlen') || 2,
+    remove_numbers: document.getElementById('pre-numbers').checked,
+    custom_stopwords: q('pre-custom'),
+  });
+  const d = await (await fetch('/corpora/' + activeCorpus.id + '/preprocess?' + params.toString())).json();
+  document.getElementById('pre-stats').innerHTML =
+    '<strong>' + d.lexical_token_count.toLocaleString() + '</strong> lexical tokens · ' +
+    '<strong>' + d.lexical_type_count.toLocaleString() + '</strong> types · ' +
+    '<strong>' + d.hapax_count.toLocaleString() + '</strong> hapax · TTR ' + d.type_token_ratio +
+    '<br><span class="hint">' + d.raw_token_count.toLocaleString() + ' raw tokens → removed ' +
+    d.removed_as_stopwords + ' stopwords · ' + d.removed_by_length + ' by length · ' +
+    d.removed_as_numbers + ' numbers</span>';
+  Plotly.newPlot('pre-chart', [{ type:'bar', orientation:'h', x:d.top.map(t=>t.count),
+    y:d.top.map(t=>t.term), marker:{color:'#2a7ae2'} }],
+    { margin:{l:120,r:20,t:10,b:40}, xaxis:{title:'count'}, title:'Top terms after preprocessing' });
+}
+
+async function runTerms() {
+  if (!needCorpus()) return;
+  const q = (id) => document.getElementById(id).value;
+  const params = new URLSearchParams({
+    limit: q('terms-limit') || 30,
+    stoplist: q('terms-stoplist'),
+    ngram_range: q('terms-ngrams'),
+    ranking: q('terms-ranking'),
+  });
+  const d = await (await fetch('/corpora/' + activeCorpus.id + '/terms?' + params.toString())).json();
+  document.getElementById('terms-stats').innerHTML =
+    '<span class="hint">' + d.total_documents + ' documents · ' + d.total_tokens.toLocaleString() +
+    ' tokens · ranked by ' + d.ranking + '</span>';
+  const metric = d.ranking === 'tfidf' ? 'tfidf' : (d.ranking === 'document_frequency' ? 'document_frequency' : 'count');
+  Plotly.newPlot('terms-chart', [{ type:'bar', orientation:'h', x:d.terms.map(t=>t[metric]),
+    y:d.terms.map(t=>t.term), marker:{color:'#2a7ae2'},
+    customdata: d.terms.map(t=>[t.count, t.document_frequency, t.frequency_per_10k, t.tfidf]),
+    hovertemplate: '%{y} — ' + metric + ' %{x}<br>count %{customdata[0]} · in %{customdata[1]} docs · %{customdata[2]}/10k · tfidf %{customdata[3]}<extra></extra>' }],
+    { margin:{l:120,r:20,t:10,b:40}, xaxis:{title:metric} });
+}
+
+function onSentLang() {
+  const isSv = document.getElementById('sent-lang').value === 'sv';
+  document.getElementById('sent-lexicon').disabled = isSv;
+}
+
+async function runSentiment() {
+  if (!needCorpus()) return;
+  const lang = document.getElementById('sent-lang').value;
+  const gran = document.getElementById('sent-gran').value;
+  const lexicon = document.getElementById('sent-lexicon').value;
+  const threshold = document.getElementById('sent-threshold').value || 0.05;
+  const nomatch = document.getElementById('sent-nomatch').value;
+  const d = await (await fetch('/corpora/' + activeCorpus.id + '/sentiment?lang=' + lang + '&granularity=' + gran + '&lexicon=' + lexicon + '&threshold=' + threshold + '&no_match_policy=' + nomatch)).json();
+  const c = d.classification;
+  const total = d.segments || 1;
+  const pct = (x) => (x / total * 100).toFixed(1);
+  const missingHtml = c.missing ? ' · <span style="color:#c0a040">missing ' + c.missing + ' (' + pct(c.missing) + '%)</span>' : '';
+  document.getElementById('sentiment-summary').innerHTML =
+    '<strong>' + d.lexicon + '</strong> · ' + d.segments + ' segments · ' +
+    '<span style="color:#27ae60">positive ' + c.positive + ' (' + pct(c.positive) + '%)</span> · ' +
+    '<span style="color:#999">neutral ' + c.neutral + ' (' + pct(c.neutral) + '%)</span> · ' +
+    '<span style="color:#c0392b">negative ' + c.negative + ' (' + pct(c.negative) + '%)</span>' + missingHtml;
+  Plotly.newPlot('sentiment-chart', [{ type:'scatter', mode:'lines', x:d.positions, y:d.cumulative,
+    line:{color:'#c0392b', width:2}, name:'cumulative' }],
+    { margin:{l:50,r:20,t:10,b:40}, xaxis:{title:'position (%)'}, yaxis:{title:'cumulative sentiment'} });
+}
+
+async function runTopics() {
+  if (!needCorpus()) return;
+  const v = (id) => document.getElementById(id).value;
+  const method = v('topics-method') || 'lda';
+  setStatus(method === 'bertopic' ? 'Running BERTopic…' : 'Running LDA…');
+  const q = new URLSearchParams({
+    method: method,
+    n_words: v('topics-words') || 15,
+    lang: v('topics-lang') || 'en',
+    seed: v('topics-seed') || 42,
+  });
+  if (method === 'bertopic') {
+    q.set('embedding_model', v('topics-embed') || 'all-MiniLM-L6-v2');
+    q.set('min_topic_size', v('topics-mints') || 5);
+    q.set('nr_topics', v('topics-nrtopics') || 0);
+  } else {
+    q.set('n_topics', v('topics-n') || 8);
+    q.set('strip_entities', document.getElementById('topics-strip').checked);
+    q.set('lemmatize', document.getElementById('topics-lemma').checked);
+    q.set('compute_coherence', document.getElementById('topics-coherence').checked);
+    q.set('passes', v('topics-passes') || 10);
+    q.set('iterations', v('topics-iters') || 200);
+    q.set('no_below', v('topics-nobelow') || 5);
+    q.set('no_above', v('topics-noabove') || 0.5);
+  }
+  const d = await (await fetch('/corpora/' + activeCorpus.id + '/topics?' + q.toString())).json();
+  lastTopics = d;
+  const sum = document.getElementById('topics-summary');
+  const clear = () => { ['topics-heatmap','topics-network','topics-hierarchy'].forEach(id => document.getElementById(id).innerHTML = ''); };
+  if (d.error) { sum.textContent = d.error; clear(); setStatus('Done.'); return; }
+  sum.innerHTML = d.model === 'bertopic'
+    ? 'Model <strong>BERTopic</strong> · ' + d.num_topics + ' topics · ' + d.documents + ' docs · min size ' + d.min_topic_size + ' · ' + d.embedding_model
+    : 'Coherence <strong>' + (d.coherence != null ? d.coherence : '—') + '</strong> · vocabulary <strong>' + d.vocabulary_size + '</strong> · ' + d.documents + ' docs · seed ' + d.seed + ' · ' + (d.strip_entities ? 'names/places stripped' : 'names kept');
+  const tb = document.querySelector('#topics-table tbody');
+  tb.innerHTML = '';
+  const names = d.topic_names || {};
+  d.topics.forEach(t => { const r = tb.insertRow();
+    r.insertCell(0).textContent = 'Topic ' + (t.topic + 1);
+    const nc = r.insertCell(1);
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.value = names[t.topic] || ''; inp.placeholder = 'Name…';
+    inp.style.width = '150px';
+    inp.addEventListener('change', () => saveTopicName(t.topic, inp.value));
+    nc.appendChild(inp);
+    r.insertCell(2).textContent = t.words.map((w, i) => w + ' (' + (t.weights[i] || 0).toFixed(3) + ')').join(', '); });
+  renderTopicHeatmap(d);
+  renderTopicNetwork(d);
+  renderTopicHierarchy(d);
+  setStatus('Done.');
+}
+
+async function saveTopicName(index, name) {
+  await fetch('/corpora/' + activeCorpus.id + '/topic-names/' + index, { method:'PATCH',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name }) });
+  if (lastTopics) { lastTopics.topic_names = lastTopics.topic_names || {}; lastTopics.topic_names[index] = name; }
+}
+
+function onTopicMethod() {
+  const m = document.getElementById('topics-method').value;
+  document.getElementById('topics-lda-settings').style.display = m === 'lda' ? '' : 'none';
+  document.getElementById('topics-bt-settings').style.display = m === 'bertopic' ? '' : 'none';
+}
+
+function renderTopicHierarchy(d) {
+  const el = document.getElementById('topics-hierarchy');
+  if (!d.hierarchy) { el.innerHTML = ''; return; }
+  try {
+    const fig = JSON.parse(d.hierarchy);
+    fig.layout = fig.layout || {};
+    fig.layout.height = 500;
+    fig.layout.width = undefined;
+    fig.layout.margin = { t: 30, l: 220, r: 20, b: 30 };
+    Plotly.newPlot(el, fig.data, fig.layout, { responsive: true, displayModeBar: false });
+  } catch (e) { el.innerHTML = ''; }
+}
+
+function renderTopicHeatmap(d) {
+  const el = document.getElementById('topics-heatmap');
+  if (!d.doc_topics || !d.doc_topics.length || !d.topics.length) { el.innerHTML = ''; return; }
+  const nTopics = d.topics.length;
+  const names = d.topic_names || {};
+  const xLabels = d.topics.map(t => names[t.topic] || ('Topic ' + (t.topic + 1)));
+  const yLabels = d.doc_topics.map(dt => dt.document_name || ('Doc ' + (dt.document + 1)));
+  const z = d.doc_topics.map(dt => {
+    const row = new Array(nTopics).fill(0);
+    (dt.topics || []).forEach(t => { if (t.topic < nTopics) row[t.topic] = t.weight; });
+    return row;
+  });
+  Plotly.newPlot(el, [{ z: z, x: xLabels, y: yLabels, type: 'heatmap',
+    colorscale: 'YlOrRd', colorbar: { title: 'weight' } }],
+    { title: 'Topic × document', xaxis: { title: 'Topic', tickangle: -30 },
+      yaxis: { title: 'Document' }, margin: { t: 36, b: 90, l: 200, r: 50 },
+      height: Math.max(320, d.doc_topics.length * 22 + 120) },
+    { responsive: true, displayModeBar: false });
+}
+
+function renderTopicNetwork(d) {
+  const el = document.getElementById('topics-network');
+  const net = d.doc_network;
+  if (!net || !net.nodes || !net.nodes.length) { el.innerHTML = ''; return; }
+  const nodes = net.nodes;
+  const names = d.topic_names || {};
+  const PALETTE = ['#1f77b4','#ff7f0e','#2ca02c','#d62728','#9467bd','#8c564b','#e377c2','#7f7f7f','#bcbd22','#17becf'];
+  const topicColor = { '-1': '#bdbdbd' };
+  nodes.forEach(n => { if (!(n.topic in topicColor)) topicColor[n.topic] = PALETTE[Object.keys(topicColor).length % PALETTE.length]; });
+  const traces = [];
+  const ex = [], ey = [];
+  (net.edges || []).forEach(e => { ex.push(nodes[e.source].x, nodes[e.target].x, null); ey.push(nodes[e.source].y, nodes[e.target].y, null); });
+  if (ex.length) traces.push({ x: ex, y: ey, type: 'scatter', mode: 'lines',
+    line: { color: '#c9c2b4', width: 1 }, hoverinfo: 'skip' });
+  traces.push({ x: nodes.map(n => n.x), y: nodes.map(n => n.y), type: 'scatter', mode: 'markers',
+    text: nodes.map(n => n.label + '<br>dominant: ' + (n.topic === -1 ? 'outlier' : (names[n.topic] || ('Topic ' + (n.topic + 1))))),
+    hoverinfo: 'text',
+    marker: { size: 13, color: nodes.map(n => topicColor[n.topic]),
+      line: { color: '#201d18', width: 1 } } });
+  Plotly.newPlot(el, traces, {
+    title: 'Document similarity network', showlegend: false,
+    xaxis: { visible: false }, yaxis: { visible: false, scaleanchor: 'x', scaleratio: 1 },
+    margin: { t: 36, l: 10, r: 10, b: 10 }, height: 460, hovermode: 'closest'
+  }, { responsive: true, displayModeBar: false });
+}
+
+function downloadJSON(obj, filename) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function downloadTopics() {
+  if (lastTopics) downloadJSON(lastTopics, 'helga-topics.json');
+}
+
+async function downloadManifest(id) {
+  const d = await (await fetch('/corpora/' + id + '/manifest')).json();
+  downloadJSON(d, 'helga-manifest-' + (d.name || 'corpus') + '.json');
+}
+
+async function downloadEnvironment() {
+  const d = await (await fetch('/environment')).json();
+  downloadJSON(d, 'helga-environment.json');
+}
+
+function downloadURL(url) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function csvPreprocess() {
+  if (!needCorpus()) return;
+  const q = (id) => document.getElementById(id).value;
+  const params = new URLSearchParams({
+    language: q('pre-language'),
+    stoplist: q('pre-stoplist'),
+    min_token_length: q('pre-minlen') || 2,
+    remove_numbers: document.getElementById('pre-numbers').checked,
+    custom_stopwords: q('pre-custom'),
+  });
+  downloadURL('/corpora/' + activeCorpus.id + '/preprocess?' + params.toString() + '&format=csv');
+}
+
+function csvTerms() {
+  if (!needCorpus()) return;
+  const q = (id) => document.getElementById(id).value;
+  const params = new URLSearchParams({
+    limit: q('terms-limit') || 30,
+    stoplist: q('terms-stoplist'),
+    ngram_range: q('terms-ngrams'),
+    ranking: q('terms-ranking'),
+  });
+  downloadURL('/corpora/' + activeCorpus.id + '/terms?' + params.toString() + '&format=csv');
+}
+
+function csvSentiment() {
+  if (!needCorpus()) return;
+  const lang = document.getElementById('sent-lang').value;
+  const gran = document.getElementById('sent-gran').value;
+  const lexicon = document.getElementById('sent-lexicon').value;
+  const threshold = document.getElementById('sent-threshold').value || 0.05;
+  const nomatch = document.getElementById('sent-nomatch').value;
+  downloadURL('/corpora/' + activeCorpus.id + '/sentiment?lang=' + lang + '&granularity=' + gran + '&lexicon=' + lexicon + '&threshold=' + threshold + '&no_match_policy=' + nomatch + '&format=csv');
+}
+
+function onZsLang() {
+  const lang = document.getElementById('zs-lang').value;
+  document.getElementById('zs-template').placeholder =
+    lang === 'sv' ? 'Detta exempel handlar om {}.' : 'This text is about {}.';
+}
+
+async function runZeroshot() {
+  if (!needCorpus()) return;
+  const lang = document.getElementById('zs-lang').value;
+  const gran = document.getElementById('zs-gran').value;
+  const template = document.getElementById('zs-template').value.trim();
+  const labels = document.getElementById('zs-labels').value.trim();
+  if (!labels) { setStatus('Enter at least one candidate label (comma-separated).'); return; }
+  const statusEl = document.getElementById('zs-status');
+  statusEl.textContent = 'Running — first run downloads the model, then runs inference…';
+  document.getElementById('zs-chart').innerHTML = '';
+  document.getElementById('zs-summary').innerHTML = '';
+  const d = await (await fetch('/corpora/' + activeCorpus.id + '/zeroshot?lang=' + encodeURIComponent(lang) + '&granularity=' + gran + '&labels=' + encodeURIComponent(labels) + '&template=' + encodeURIComponent(template))).json();
+  statusEl.textContent = '';
+  document.getElementById('zs-summary').innerHTML =
+    '<strong>' + d.model.split('/').pop() + '</strong> · ' + d.segments + ' segments · mean confidence ' + d.mean_confidence;
+  const pcts = d.labels.map(l => d.distribution_pct[l] || 0);
+  const counts = d.labels.map(l => d.distribution[l] || 0);
+  Plotly.newPlot('zs-chart', [{
+    type: 'bar', x: d.labels, y: pcts,
+    text: counts.map((c, i) => c + ' (' + pcts[i] + '%)'), textposition: 'auto',
+    marker: { color: '#2c3e50' }
+  }], {
+    margin: { l: 50, r: 20, t: 10, b: 60 },
+    yaxis: { title: '% of segments' }
+  });
+}
+
+function csvZeroshot() {
+  if (!needCorpus()) return;
+  const lang = document.getElementById('zs-lang').value;
+  const gran = document.getElementById('zs-gran').value;
+  const template = document.getElementById('zs-template').value.trim();
+  const labels = document.getElementById('zs-labels').value.trim();
+  if (!labels) { setStatus('Enter at least one candidate label (comma-separated).'); return; }
+  downloadURL('/corpora/' + activeCorpus.id + '/zeroshot?lang=' + encodeURIComponent(lang) + '&granularity=' + gran + '&labels=' + encodeURIComponent(labels) + '&template=' + encodeURIComponent(template) + '&format=csv');
+}
+
+function csvTopics() {
+  if (!needCorpus()) return;
+  const v = (id) => document.getElementById(id).value;
+  const method = v('topics-method') || 'lda';
+  const q = new URLSearchParams({ method: method, n_words: v('topics-words') || 15,
+    lang: v('topics-lang') || 'en', seed: v('topics-seed') || 42, format: 'csv' });
+  if (method === 'bertopic') {
+    q.set('embedding_model', v('topics-embed') || 'all-MiniLM-L6-v2');
+    q.set('min_topic_size', v('topics-mints') || 5);
+    q.set('nr_topics', v('topics-nrtopics') || 0);
+  } else {
+    q.set('n_topics', v('topics-n') || 8);
+    q.set('strip_entities', document.getElementById('topics-strip').checked);
+    q.set('lemmatize', document.getElementById('topics-lemma').checked);
+    q.set('compute_coherence', document.getElementById('topics-coherence').checked);
+    q.set('passes', v('topics-passes') || 10);
+    q.set('iterations', v('topics-iters') || 200);
+    q.set('no_below', v('topics-nobelow') || 5);
+    q.set('no_above', v('topics-noabove') || 0.5);
+  }
+  downloadURL('/corpora/' + activeCorpus.id + '/topics?' + q.toString());
+}
+
+function csvContexts() {
+  if (!needCorpus()) return;
+  const q = document.getElementById('ctx-query').value.trim();
+  if (!q) { setStatus('Enter a term to search for.'); return; }
+  const v = (id) => document.getElementById(id).value;
+  const params = new URLSearchParams({
+    query: q,
+    window: v('ctx-window') || 6,
+    limit: v('ctx-limit') || 50,
+    query_mode: v('ctx-mode'),
+    case_sensitive: document.getElementById('ctx-case').checked,
+    hit_selection: v('ctx-hits'),
+  });
+  downloadURL('/corpora/' + activeCorpus.id + '/contexts?' + params.toString() + '&format=csv');
+}
+
+function csvTrends() {
+  if (!needCorpus()) return;
+  const q = document.getElementById('tr-query').value.trim();
+  if (!q) { setStatus('Enter a term to search for.'); return; }
+  const norm = document.getElementById('tr-normalize').value;
+  downloadURL('/corpora/' + activeCorpus.id + '/trends?query=' + encodeURIComponent(q) + '&normalization=' + norm + '&format=csv');
+}
+
+function csvNer() {
+  if (!needCorpus()) return;
+  const v = (id) => document.getElementById(id).value;
+  const params = new URLSearchParams({
+    lang: v('ner-lang'),
+    size: v('ner-size'),
+    count_unit: v('ner-count'),
+    aggregation: v('ner-aggregation'),
+    entity_types: v('ner-types'),
+  });
+  downloadURL('/corpora/' + activeCorpus.id + '/ner?' + params.toString() + '&format=csv');
+}
+
+async function runContexts() {
+  if (!needCorpus()) return;
+  const q = document.getElementById('ctx-query').value.trim();
+  if (!q) { setStatus('Enter a term to search for.'); return; }
+  const v = (id) => document.getElementById(id).value;
+  const params = new URLSearchParams({
+    query: q,
+    window: v('ctx-window') || 6,
+    limit: v('ctx-limit') || 50,
+    query_mode: v('ctx-mode'),
+    case_sensitive: document.getElementById('ctx-case').checked,
+    hit_selection: v('ctx-hits'),
+  });
+  const d = await (await fetch('/corpora/' + activeCorpus.id + '/contexts?' + params.toString())).json();
+  document.getElementById('contexts-stats').innerHTML =
+    '<span class="hint">' + d.shown + ' of ' + d.total_hits + ' hits · ' + d.query_mode + ' match</span>';
+  const tb = document.querySelector('#contexts-table tbody');
+  tb.innerHTML = '';
+  d.contexts.forEach(c => { const r = tb.insertRow();
+    r.innerHTML = '<td>'+esc(c.document)+'</td><td class="left">'+esc(c.left)+'</td><td class="keyword">'+esc(c.keyword)+'</td><td>'+esc(c.right)+'</td>'; });
+  if (!d.contexts.length) { const r = tb.insertRow(); r.innerHTML = '<td colspan="4">No occurrences of "'+esc(q)+'".</td>'; }
+}
+
+async function runTrends() {
+  if (!needCorpus()) return;
+  const q = document.getElementById('tr-query').value.trim();
+  if (!q) { setStatus('Enter a term to search for.'); return; }
+  const norm = document.getElementById('tr-normalize').value;
+  const d = await (await fetch('/corpora/' + activeCorpus.id + '/trends?query=' + encodeURIComponent(q) + '&normalization=' + norm)).json();
+  const byDoc = d.mode === 'documents';
+  const x = byDoc ? d.labels : d.positions;
+  const ytitle = norm === 'raw' ? 'occurrences' : (norm === 'per_1k' ? 'occurrences per 1k tokens' : 'occurrences per 10k tokens');
+  Plotly.newPlot('trends-chart', [{ type:'scatter', mode:'lines+markers', x:x, y:d.frequencies,
+    text:d.labels, line:{color:'#27ae60', width:2}, name:'"'+q+'" frequency' }],
+    { margin:{l:50,r:20,t:10,b: byDoc ? 130 : 40},
+      xaxis:{title: byDoc ? 'document' : 'position (%)', tickangle: byDoc ? -45 : 0},
+      yaxis:{title:ytitle} });
+}
+
+async function runNer() {
+  if (!needCorpus()) return;
+  const v = (id) => document.getElementById(id).value;
+  const params = new URLSearchParams({
+    lang: v('ner-lang'),
+    size: v('ner-size'),
+    count_unit: v('ner-count'),
+    aggregation: v('ner-aggregation'),
+    entity_types: v('ner-types'),
+  });
+  setStatus('Extracting named entities…');
+  const d = await (await fetch('/corpora/' + activeCorpus.id + '/ner?' + params.toString())).json();
+  const out = document.getElementById('ner-output');
+  out.innerHTML = '<p class="hint">' + d.model + ' (v' + (d.model_version || '?') + ') · ' + d.count_unit + ' · ' + d.aggregation + ' level</p>';
+  const renderGroup = (g) => {
+    const box = document.createElement('div');
+    box.className = 'ner-group';
+    box.innerHTML = '<h3>' + esc(g.name) + ' <span class="ner-label">' + esc(g.label) + '</span></h3>' +
+      '<div class="ner-tags">' + g.entities.map(e => '<span class="ner-tag">' + esc(e.text) + ' <em>' + e.count + '</em></span>').join('') + '</div>';
+    return box;
+  };
+  if (d.aggregation === 'document') {
+    if (!d.documents.length) { out.innerHTML += '<p style="color:#999">No entities found.</p>'; setStatus('Done.'); return; }
+    d.documents.forEach(doc => {
+      const h = document.createElement('h2');
+      h.textContent = doc.document;
+      out.appendChild(h);
+      doc.entities.forEach(g => out.appendChild(renderGroup(g)));
+    });
+  } else {
+    if (!d.entities.length) { out.innerHTML += '<p style="color:#999">No entities found.</p>'; setStatus('Done.'); return; }
+    d.entities.forEach(g => out.appendChild(renderGroup(g)));
+  }
+  setStatus('Done.');
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// --- Manual annotation (Taguette-inspired) ---
+let annTags = [];
+let annHighlights = [];
+let annDocText = '';
+let annDocId = null;
+let annSel = null;
+let topicOverlay = {};
+
+async function annLoad() {
+  if (!activeCorpus) return;
+  const d = await (await fetch('/corpora/' + activeCorpus.id + '/annotations')).json();
+  annTags = d.tags;
+  annHighlights = d.highlights;
+  topicOverlay = d.topic_overlay || {};
+  renderTagChips();
+  renderTagFilter();
+  renderHighlights();
+  const docs = await (await fetch('/corpora/' + activeCorpus.id + '/documents')).json();
+  const sel = document.getElementById('ann-doc');
+  const cur = sel.value;
+  sel.innerHTML = docs.documents.map(x => '<option value="' + x.id + '">' + esc(x.filename) + '</option>').join('');
+  if (cur) sel.value = cur;
+  if (sel.value) openAnnotateDoc();
+}
+
+function renderTagChips() {
+  const el = document.getElementById('ann-tags');
+  el.innerHTML = annTags.map(t =>
+    '<span class="ann-tag" style="background:' + t.color + '">' + esc(t.name) +
+    ' <span class="x" onclick="deleteTag(\'' + t.id + '\')">×</span></span>').join('') ||
+    '<span class="hint">No tags yet — add one above.</span>';
+}
+
+function renderTagFilter() {
+  const sel = document.getElementById('ann-filter');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">all tags</option>' + annTags.map(t =>
+    '<option value="' + t.id + '">' + esc(t.name) + '</option>').join('');
+  sel.value = cur;
+}
+
+async function createTag() {
+  if (!activeCorpus) return;
+  const name = document.getElementById('ann-newtag').value.trim();
+  if (!name) { setStatus('Enter a tag name.'); return; }
+  const color = document.getElementById('ann-newcolor').value;
+  await fetch('/corpora/' + activeCorpus.id + '/annotations/tags', { method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name, color }) });
+  document.getElementById('ann-newtag').value = '';
+  await annLoad();
+}
+
+async function deleteTag(id) {
+  if (!activeCorpus) return;
+  await fetch('/corpora/' + activeCorpus.id + '/annotations/tags/' + id, { method:'DELETE' });
+  await annLoad();
+  renderReader();
+}
+
+const TOPIC_PALETTE = ['#1f77b4','#ff7f0e','#2ca02c','#d62728','#9467bd','#8c564b','#e377c2','#7f7f7f','#bcbd22','#17becf'];
+
+function showTopicOverlay(docId) {
+  const el = document.getElementById('ann-topic');
+  const ov = topicOverlay || {};
+  const tid = ov.assignments && ov.assignments[docId];
+  if (tid === undefined) { el.innerHTML = '<span class="hint">No topic model run yet — run Topics first, then re-open this document.</span>'; return; }
+  if (tid === -1) { el.innerHTML = '<span class="hint">Topic: outlier (not assigned).</span>'; return; }
+  const t = (ov.topics || []).find(x => x.topic === tid);
+  const name = (t && t.name) || ('Topic ' + (tid + 1));
+  const color = TOPIC_PALETTE[(tid + TOPIC_PALETTE.length) % TOPIC_PALETTE.length];
+  const words = (t && t.words && t.words.length) ? ' · ' + esc(t.words.join(', ')) : '';
+  el.innerHTML = '<span style="display:inline-block;padding:2px 9px;border-radius:3px;background:' + color +
+    ';color:#fff;font-weight:600;margin-right:6px">' + esc(name) + '</span><span class="hint">' + words + '</span>';
+}
+
+async function openAnnotateDoc() {
+  const id = document.getElementById('ann-doc').value;
+  if (!id) { document.getElementById('ann-reader').textContent = 'Select a document.'; return; }
+  annDocId = id;
+  showTopicOverlay(id);
+  const d = await (await fetch('/corpora/' + activeCorpus.id + '/documents/' + id)).json();
+  annDocText = d.text || '';
+  renderReader();
+}
+
+function hlMeta(h) {
+  const names = (h.tag_ids || []).map(id => { const t = annTags.find(x => x.id === id); return t ? t.name : id; });
+  return names.join(', ') + (h.note ? ' — ' + h.note : '');
+}
+
+function hlBg(h) {
+  const t = annTags.find(x => h.tag_ids && h.tag_ids.includes(x.id));
+  return (t ? t.color : '#cccccc') + '55';
+}
+
+function renderReader() {
+  const reader = document.getElementById('ann-reader');
+  if (!annDocId) { reader.textContent = 'Select a document.'; return; }
+  const hl = annHighlights.filter(h => h.doc_id === annDocId)
+    .sort((a, b) => a.start - b.start || b.end - a.end);
+  let html = '';
+  let pos = 0;
+  for (const h of hl) {
+    if (h.end <= pos) continue;               // fully covered by an earlier (longer/duplicate) span
+    const start = Math.max(h.start, pos);     // clip overlapping start so text isn't emitted twice
+    if (start > pos) html += esc(annDocText.slice(pos, start));
+    html += '<span class="hl" style="background:' + hlBg(h) + '" title="' + esc(hlMeta(h)) + '">' +
+            esc(annDocText.slice(start, h.end)) + '</span>';
+    pos = h.end;
+  }
+  html += esc(annDocText.slice(pos));
+  reader.innerHTML = html || 'This document is empty.';
+}
+
+function getReaderSelection() {
+  const reader = document.getElementById('ann-reader');
+  const sel = window.getSelection();
+  if (!sel.rangeCount) return null;
+  const range = sel.getRangeAt(0);
+  if (!reader.contains(range.commonAncestorContainer)) return null;
+  const pre = range.cloneRange();
+  pre.selectNodeContents(reader);
+  pre.setEnd(range.startContainer, range.startOffset);
+  const start = pre.toString().length;
+  const end = start + range.toString().length;
+  if (end <= start) return null;
+  return { start, end, text: range.toString() };
+}
+
+function annMouseUp() {
+  const sel = getReaderSelection();
+  if (sel && sel.text.trim()) {
+    annSel = sel;
+    document.getElementById('ann-popup-tags').innerHTML = annTags.map(t =>
+      '<div class="ann-popup-tag"><label><input type="checkbox" class="ann-popup-tagcb" value="' + t.id + '"> ' + esc(t.name) + '</label></div>').join('') ||
+      '<div class="hint">No tags yet — add one above first.</div>';
+    document.getElementById('ann-note').value = '';
+    document.getElementById('ann-popup').style.display = 'block';
+  }
+}
+
+function hideAnnPopup() { document.getElementById('ann-popup').style.display = 'none'; annSel = null; }
+
+async function saveHighlight() {
+  if (!annSel || !annDocId) return;
+  const tagIds = Array.from(document.querySelectorAll('.ann-popup-tagcb:checked')).map(x => x.value);
+  const note = document.getElementById('ann-note').value.trim();
+  await fetch('/corpora/' + activeCorpus.id + '/annotations/highlights', { method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ doc_id: annDocId, start: annSel.start, end: annSel.end, tag_ids: tagIds, note }) });
+  hideAnnPopup();
+  window.getSelection().removeAllRanges();
+  await annLoad();
+  renderReader();
+}
+
+function renderHighlights() {
+  const filter = document.getElementById('ann-filter').value;
+  const el = document.getElementById('ann-highlights');
+  const list = annHighlights.filter(h => !filter || (h.tag_ids && h.tag_ids.includes(filter)));
+  if (!list.length) { el.innerHTML = '<p style="color:#999">No highlights' + (filter ? ' for this tag' : '') + '.</p>'; return; }
+  el.innerHTML = list.map(h => {
+    const chips = (h.tags || []).map(t => '<span class="tagchip" style="background:' + t.color + '">' + esc(t.name) + '</span>').join('');
+    return '<div class="ann-highlight"><span class="del" onclick="deleteHighlight(\'' + h.id + '\')">✕</span>' +
+      '<div class="q">“' + esc(h.quote) + '”</div>' +
+      '<div class="meta">' + chips + ' · ' + esc(h.document) + (h.note ? ' · note: ' + esc(h.note) : '') + '</div></div>';
+  }).join('');
+}
+
+async function deleteHighlight(id) {
+  if (!activeCorpus) return;
+  await fetch('/corpora/' + activeCorpus.id + '/annotations/highlights/' + id, { method:'DELETE' });
+  await annLoad();
+  renderReader();
+}
+
+function exportAnnotations(fmt) {
+  if (!activeCorpus) return;
+  downloadURL('/corpora/' + activeCorpus.id + '/annotations/export?format=' + fmt);
+}
+
+async function importAnnotations(source) {
+  if (!activeCorpus) return;
+  const body = { source };
+  if (source === 'ner') {
+    body.lang = document.getElementById('ner-lang').value;
+    body.size = document.getElementById('ner-size').value;
+    body.entity_types = document.getElementById('ner-types').value;
+  } else if (source === 'sentiment') {
+    body.lang = document.getElementById('sent-lang').value;
+    body.lexicon = document.getElementById('sent-lexicon').value;
+    body.granularity = document.getElementById('sent-gran').value;
+    body.threshold = document.getElementById('sent-threshold').value || 0.05;
+    body.no_match_policy = document.getElementById('sent-nomatch').value;
+  }
+  // 'topics' needs no extra params — it uses the stored topic overlay
+  document.getElementById('ann-import-status').textContent = 'Importing…';
+  const r = await fetch('/corpora/' + activeCorpus.id + '/annotations/import', { method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const d = await r.json();
+  document.getElementById('ann-import-status').textContent =
+    d.highlights + ' highlights · ' + d.tags + ' new tags';
+  await annLoad();
+  renderReader();
+}
+
+refreshCorpusList();
+</script>
+</body>
+</html>
